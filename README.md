@@ -22,7 +22,7 @@ Para atualizar a cópia da prévia após alterar a página ou os dados, execute
 este único comando PowerShell na raiz do projeto:
 
 ```powershell
-$preview = ".preview-web"; New-Item -ItemType Directory -Force -Path "$preview\LogoIFSC","$preview\dados\vetores" | Out-Null; Copy-Item index.html,style.css,map.js $preview -Force; Copy-Item LogoIFSC\IFSC_horizontal_335x90.svg "$preview\LogoIFSC" -Force; Copy-Item dados\ortofoto-ifsc-3857.png "$preview\dados" -Force; Copy-Item dados\vetores\ifsc_area.geojson,dados\vetores\quadra_ifsc.geojson,dados\vetores\ifsc_blocos.geojson "$preview\dados\vetores" -Force
+$preview = ".preview-web"; New-Item -ItemType Directory -Force -Path "$preview\LogoIFSC","$preview\dados\vetores" | Out-Null; Copy-Item index.html,style.css,map.js $preview -Force; Copy-Item LogoIFSC\IFSC_horizontal_335x90.svg "$preview\LogoIFSC" -Force; Copy-Item dados\ortofoto-ifsc-3857.png "$preview\dados" -Force; Copy-Item dados\vetores\ifsc_area.geojson,dados\vetores\quadra_ifsc.geojson,dados\vetores\ifsc_blocos.geojson "$preview\dados\vetores" -Force; if (-not (Test-Path "$preview\dados\ortofoto-tiles")) { New-Item -ItemType Junction -Path "$preview\dados\ortofoto-tiles" -Target (Resolve-Path "dados\ortofoto-tiles").Path | Out-Null }
 ```
 
 ## Dados cartográficos
@@ -50,6 +50,30 @@ Os limites WGS84 obtidos do raster final e usados no `L.imageOverlay` são:
 longitude -48.5444433 a -48.5396285 e latitude -27.5959721 a -27.5914537.
 O fundo OSM permanece em EPSG:3857. O SRC de trabalho continua sendo
 EPSG:31982.
+
+### Tiles de alta resolução
+
+O GeoTIFF fonte mede 16.080 × 16.973 pixels, com pixel de 0,02897 m. Em
+Florianópolis, o pixel terrestre de EPSG:3857 no zoom 22 mede cerca de
+0,03308 m; portanto, o raster tem resolução suficiente para esse nível sem
+ampliação significativa. A cópia web de 2.370 × 2.500 pixels tem cerca de
+0,20 m por pixel, então os tiles preservam aproximadamente sete vezes mais
+detalhe que a imagem leve.
+
+O GDAL 3.12.1 converteu sem perdas os tiles XYZ PNG para
+`dados/ortofoto-tiles/{z}/{x}/{y}.webp`, mantendo os níveis 17–22 e as dimensões
+de 256 × 256 pixels. São 4.660 WebPs, totalizando 238.010.630 bytes
+(226,98 MiB), redução de 39,89% frente aos PNGs (395.932.207 bytes; 377,59
+MiB). A transparência foi preservada exatamente nas 625 tiles que a possuem;
+as cores e dimensões também foram verificadas. A fonte não tem NoData nem
+máscara interna.
+
+O mapa mantém a imagem leve até o zoom 17 e passa aos tiles nativos a partir do
+zoom 18. A ortofoto usa detalhe nativo até o zoom 22 e amplia esses tiles até
+24; os níveis 23 e 24 não acrescentam detalhe à fonte. O OSM usa tiles nativos
+até 19 e pode ser ampliado até 24. O enquadramento inicial continua no zoom 17.
+Os PNGs de origem ficam ignorados pelo Git; a página usa os WebPs da mesma
+árvore XYZ.
 
 Os originais `MOSAICO.ecw`, `MOSAICO.eww` e `MOSAICO_georef.tif` são mantidos
 sem alteração e ignorados pelo Git.

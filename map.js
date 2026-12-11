@@ -6,31 +6,58 @@ const imageBounds = [
 const map = L.map("map", {
   crs: L.CRS.EPSG3857,
   zoomControl: true,
+  maxZoom: 24,
   zoomSnap: 1,
 });
 
-map.fitBounds(imageBounds, {
+const orthophotoBounds = L.latLngBounds(imageBounds);
+
+const orthophotoOverviewPane = map.createPane("orthophotoOverviewPane");
+orthophotoOverviewPane.style.zIndex = "410";
+const orthophotoDetailPane = map.createPane("orthophotoDetailPane");
+orthophotoDetailPane.style.zIndex = "420";
+
+map.fitBounds(orthophotoBounds, {
   padding: [120, 120],
   maxZoom: 17,
 });
 
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  maxZoom: 19,
+  maxNativeZoom: 19,
+  maxZoom: 24,
   attribution:
     '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
 }).addTo(map);
 
-const orthophoto = L.imageOverlay(
+const orthophotoOverview = L.imageOverlay(
   "./dados/ortofoto-ifsc-3857.png",
-  imageBounds,
+  orthophotoBounds,
   {
     alt: "Ortofoto do câmpus Florianópolis do IFSC",
     opacity: 0.92,
+    pane: "orthophotoOverviewPane",
   },
 ).addTo(map);
 
-orthophoto.on("error", (event) => {
+orthophotoOverview.on("error", (event) => {
   console.error("Não foi possível carregar a ortofoto web.", event);
+});
+
+const orthophotoDetails = L.tileLayer(
+  "./dados/ortofoto-tiles/{z}/{x}/{y}.webp",
+  {
+    pane: "orthophotoDetailPane",
+    minZoom: 18,
+    maxNativeZoom: 22,
+    maxZoom: 24,
+    bounds: orthophotoBounds,
+    opacity: 0.92,
+    attribution: "Ortofoto: IFSC",
+  },
+).addTo(map);
+
+orthophotoDetails.on("tileerror", (event) => {
+  console.error("Não foi possível carregar um tile da ortofoto.", event);
 });
 
 const areaPane = map.createPane("areaPane");
